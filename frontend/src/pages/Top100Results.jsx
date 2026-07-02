@@ -1,21 +1,31 @@
 import React, { useState } from 'react'
-import { Download, Trophy, RefreshCw } from 'lucide-react'
+import { Download, Trophy, RefreshCw, AlertCircle } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../App'
 import CandidateTable from '../components/CandidateTable'
 import { exportCSV } from '../api'
+import api from '../api'
 
 export default function Top100Results() {
   const { rankResults, lastStats, isRanking } = useApp()
   const navigate = useNavigate()
   const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState(null)
 
   const handleExport = async () => {
     setExporting(true)
+    setExportError(null)
     try {
+      // Check backend has results even if in-memory state was lost
+      const res = await api.get('/results', { params: { page: 1, page_size: 1 } })
+      if (!res.data.total) {
+        setExportError('No ranking results to export. Please run the ranking pipeline first.')
+        return
+      }
       await exportCSV()
     } catch (err) {
-      console.error(err)
+      console.error('Export failed:', err)
+      setExportError(err?.response?.data?.detail || err.message || 'Export failed. Please try again.')
     } finally {
       setExporting(false)
     }
@@ -35,22 +45,25 @@ export default function Top100Results() {
               : 'Run the ranking pipeline to see results'}
           </p>
         </div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          {rankResults && (
-            <button className="btn btn-secondary" onClick={handleExport} disabled={exporting} id="export-csv-btn">
-              {exporting ? (
-                <>
-                  <RefreshCw size={15} style={{ animation: 'spin 1s linear infinite' }} />
-                  Exporting...
-                </>
-              ) : (
-                <>
-                  <Download size={15} />
-                  Export CSV
-                </>
-              )}
-            </button>
+        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+          {exportError && (
+            <span style={{ fontSize: 12, color: 'var(--danger)', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <AlertCircle size={13} />{exportError}
+            </span>
           )}
+          <button className="btn btn-secondary" onClick={handleExport} disabled={exporting} id="export-csv-btn">
+            {exporting ? (
+              <>
+                <RefreshCw size={15} style={{ animation: 'spin 1s linear infinite' }} />
+                Exporting...
+              </>
+            ) : (
+              <>
+                <Download size={15} />
+                Export CSV
+              </>
+            )}
+          </button>
           <button className="btn btn-primary" onClick={() => navigate('/upload-jd')} id="rerank-btn">
             <RefreshCw size={15} />
             Re-Rank
