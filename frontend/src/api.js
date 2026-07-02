@@ -14,7 +14,17 @@ export const getDefaultJD = () => api.get('/default-jd')
 export const getScoreDistribution = () => api.get('/analytics/score-distribution')
 export const getSkillInsights = () => api.get('/analytics/skill-insights')
 export const getMatchFactors = () => api.get('/analytics/match-factors')
-export const exportCSV = () => window.open('/api/export/csv', '_blank')
+export const exportCSV = async () => {
+  const response = await api.get('/export/csv', { responseType: 'blob' })
+  const url = window.URL.createObjectURL(new Blob([response.data]))
+  const link = document.createElement('a')
+  link.href = url
+  link.setAttribute('download', 'top100_candidates.csv')
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.URL.revokeObjectURL(url)
+}
 export const uploadDataset = (file) => {
   const formData = new FormData()
   formData.append('file', file)

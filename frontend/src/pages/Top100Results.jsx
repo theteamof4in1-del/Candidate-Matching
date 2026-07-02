@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Download, Trophy, RefreshCw } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { useApp } from '../App'
@@ -8,6 +8,18 @@ import { exportCSV } from '../api'
 export default function Top100Results() {
   const { rankResults, lastStats, isRanking } = useApp()
   const navigate = useNavigate()
+  const [exporting, setExporting] = useState(false)
+
+  const handleExport = async () => {
+    setExporting(true)
+    try {
+      await exportCSV()
+    } catch (err) {
+      console.error(err)
+    } finally {
+      setExporting(false)
+    }
+  }
 
   return (
     <div className="page-container">
@@ -25,9 +37,18 @@ export default function Top100Results() {
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
           {rankResults && (
-            <button className="btn btn-secondary" onClick={exportCSV} id="export-csv-btn">
-              <Download size={15} />
-              Export CSV
+            <button className="btn btn-secondary" onClick={handleExport} disabled={exporting} id="export-csv-btn">
+              {exporting ? (
+                <>
+                  <RefreshCw size={15} style={{ animation: 'spin 1s linear infinite' }} />
+                  Exporting...
+                </>
+              ) : (
+                <>
+                  <Download size={15} />
+                  Export CSV
+                </>
+              )}
             </button>
           )}
           <button className="btn btn-primary" onClick={() => navigate('/upload-jd')} id="rerank-btn">
